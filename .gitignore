@@ -1,0 +1,15 @@
+build/
+third_party/onnxruntime/
+*.o
+*.a
+*.so
+__pycache__/
+*.pyc
+
+.ai/
+*.bin
+*.gguf
+*.rknn
+*.onnx
+*.safetensors
+.env*
