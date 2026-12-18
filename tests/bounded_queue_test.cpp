@@ -14,7 +14,7 @@ int main() {
     BoundedQueue<int> q(2);
     assert(q.try_push(1));
     assert(q.try_push(2));
-    assert(!q.try_push(3));  // full
+    assert(!q.try_push(3)); // full
     int v = 0;
     assert(q.pop(v) && v == 1);
     assert(q.try_push(3));
@@ -25,7 +25,16 @@ int main() {
   }
 
   {
-    // close() must wake a blocked consumer.
+    BoundedQueue<int> q(1);
+    assert(q.push(7));
+    std::thread producer([&] { assert(!q.push(8)); });
+    q.close();
+    producer.join();
+    int v;
+    assert(q.pop(v) && v == 7);
+    assert(!q.pop(v));
+  }
+  {
     BoundedQueue<int> q(1);
     std::atomic<bool> woke{false};
     std::thread consumer([&] {

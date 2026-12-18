@@ -26,8 +26,15 @@ set_target_properties(infer_service PROPERTIES
 target_compile_options(infer_service PRIVATE -Wall -Wextra -Wpedantic -O2)
 
 enable_testing()
+find_package(Python3 COMPONENTS Interpreter QUIET)
 add_executable(bounded_queue_test tests/bounded_queue_test.cpp)
 target_include_directories(bounded_queue_test PRIVATE include)
 target_link_libraries(bounded_queue_test PRIVATE Threads::Threads)
-target_compile_options(bounded_queue_test PRIVATE -Wall -Wextra -Wpedantic -O2)
+target_compile_options(bounded_queue_test PRIVATE -Wall -Wextra -Wpedantic -O2 -UNDEBUG)
 add_test(NAME bounded_queue COMMAND bounded_queue_test)
+if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/models/tiny_mlp.onnx")
+  add_test(NAME service_smoke
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/service_smoke.py"
+      "$<TARGET_FILE:infer_service>" "${CMAKE_SOURCE_DIR}/models/tiny_mlp.onnx")
+  set_tests_properties(service_smoke PROPERTIES TIMEOUT 15)
+endif()

@@ -20,18 +20,27 @@ struct LatencySummary {
 };
 
 class LatencyMetrics {
- public:
+public:
   void add(double ms) {
     std::lock_guard<std::mutex> lock(mutex_);
     samples_.push_back(ms);
   }
 
-  LatencySummary summary() const {
+  std::size_t count() const {
     std::lock_guard<std::mutex> lock(mutex_);
+    return samples_.size();
+  }
+
+  LatencySummary summary() const {
+    std::vector<double> sorted;
+    {
+      std::lock_guard<std::mutex> lock(mutex_);
+      sorted = samples_;
+    }
     LatencySummary out;
-    out.count = samples_.size();
-    if (samples_.empty()) return out;
-    std::vector<double> sorted(samples_);
+    out.count = sorted.size();
+    if (sorted.empty())
+      return out;
     std::sort(sorted.begin(), sorted.end());
     const double sum = std::accumulate(sorted.begin(), sorted.end(), 0.0);
     out.min_ms = sorted.front();
@@ -43,13 +52,15 @@ class LatencyMetrics {
     return out;
   }
 
- private:
-  static double percentile(const std::vector<double>& sorted, double p) {
-    if (sorted.empty()) return 0;
+private:
+  static double percentile(const std::vector<double> &sorted, double p) {
+    if (sorted.empty())
+      return 0;
     const double rank = (p / 100.0) * static_cast<double>(sorted.size() - 1);
     const std::size_t lo = static_cast<std::size_t>(std::floor(rank));
     const std::size_t hi = static_cast<std::size_t>(std::ceil(rank));
-    if (lo == hi) return sorted[lo];
+    if (lo == hi)
+      return sorted[lo];
     const double t = rank - static_cast<double>(lo);
     return sorted[lo] * (1.0 - t) + sorted[hi] * t;
   }
@@ -58,4 +69,4 @@ class LatencyMetrics {
   std::vector<double> samples_;
 };
 
-}  // namespace demo
+} // namespace demo
